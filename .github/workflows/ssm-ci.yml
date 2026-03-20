@@ -1,0 +1,78 @@
+name: ssm-ci
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  inference-benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Benchmark Mamba vs Transformer (CPU)
+        run: |
+          python scripts/benchmark_inference.py \
+            --max-samples 8 \
+            --seq-len 64 \
+            --gen-tokens 16 \
+            --output metrics/benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-metrics
+          path: metrics/benchmark.json
+
+  toy-ssm-train:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Train toy pure-SSM model
+        run: |
+          python scripts/train_toy_ssm.py \
+            --steps 120 \
+            --target-params 24000000 \
+            --batch-size 4 \
+            --seq-len 96 \
+            --output metrics/toy_train.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: toy-train-metrics
+          path: metrics/toy_train.json
+
+  continued-pretrain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Short continued pretraining on Mamba-130M
+        run: |
+          python scripts/continued_pretrain_mamba.py \
+            --steps 40 \
+            --batch-size 2 \
+            --seq-len 96 \
+            --output metrics/continued_pretrain.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: continued-pretrain-metrics
+          path: metrics/continued_pretrain.json
