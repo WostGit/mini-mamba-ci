@@ -1,0 +1,30 @@
+name: ci-exploration
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tracks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Track 1 inference benchmark (smoke)
+        run: python scripts/track1_inference_benchmark.py --smoke
+      - name: Track 2 toy training (smoke)
+        run: python scripts/track2_toy_training.py --smoke
+      - name: Track 3 continued pretrain (smoke)
+        run: python scripts/track3_continued_pretrain.py --smoke
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mini-mamba-ci-artifacts
+          path: artifacts/*.json
