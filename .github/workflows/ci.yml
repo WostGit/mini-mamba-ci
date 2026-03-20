@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run track 1 smoke benchmark
+        run: python scripts/track1_inference_benchmark.py --smoke
+
+      - name: Run track 2 smoke training
+        run: python scripts/track2_toy_training.py --smoke
+
+      - name: Run track 3 smoke continued pretraining
+        run: python scripts/track3_continued_pretraining.py --smoke
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mini-mamba-ci-artifacts
+          path: artifacts/*.json
